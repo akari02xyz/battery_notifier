@@ -1,13 +1,18 @@
 import 'dart:io';
 
 import 'package:battery_plus/battery_plus.dart';
+import 'package:flutter/foundation.dart'; // ★ 追加：kDebugMode 用
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'services/battery_monitor_service.dart';
+
+Future<void> _initAds() async {
+  await MobileAds.instance.initialize();
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,6 +20,7 @@ void main() async {
   if (Platform.isAndroid) {
     await initializeBackgroundService();
   }
+  await _initAds(); // 広告SDK初期化
   runApp(const BatteryNotifierApp());
 }
 
@@ -50,25 +56,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _loadPrefs();
     _refreshBattery();
+
     // フォアグラウンドでの簡易更新（iOS想定）
     _battery.onBatteryStateChanged.listen((s) async {
       _state = s;
       _level = await _battery.batteryLevel;
       if (mounted) setState(() {});
     });
-    // Android 13+ 通知権限（任意でここで要求）
+
     _requestAndroidNotificationPermissionIfNeeded();
   }
 
   Future<void> _requestAndroidNotificationPermissionIfNeeded() async {
     if (!Platform.isAndroid) return;
-    const methodChannel = MethodChannel('dexterx.dev/flutter_local_notifications_example');
-    try {
-      // flutter_local_notifications のサンプル互換：権限要求を簡易に行う
-      final androidPlugin = notifications
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.requestNotificationsPermission();
-    } catch (_) {}
+    final androidPlugin = notifications
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await androidPlugin?.requestNotificationsPermission();
   }
 
   Future<void> _loadPrefs() async {
@@ -100,7 +103,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
       setState(() => _serviceRunning = true);
     } else {
-      // iOSは常駐不可。前面時のみDart側のタイマーで監視（既定の簡易版）
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('iOSは起動中のみ監視します（終了状態では不可）')),
       );
@@ -117,7 +119,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // 前面復帰時に表示更新
     if (state == AppLifecycleState.resumed) {
       _refreshBattery();
     }
@@ -128,9 +129,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final charging = _state == BatteryState.charging || _state == BatteryState.full;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Battery Notifier'),
-      ),
+      appBar: AppBar(title: const Text('Battery Notifier')),
       body: RefreshIndicator(
         onRefresh: _refreshBattery,
         child: ListView(
@@ -191,9 +190,79 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 '※ iOSではアプリ起動中のみ動作します。アプリを終了（スワイプでキル）すると監視できません。',
                 style: TextStyle(fontSize: 12),
               ),
+
+            const SizedBox(height: 16),
+
+            // 広告（デバッグ: テスト広告 / リリース: 本番ID）
+            const Center(child: AdBanner()),
+
+            const SizedBox(height: 8),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// シンプルなバナー広告ウィジェット
+class AdBanner extends StatefulWidget {
+  const AdBanner({super.key, this.size = AdSize.banner});
+  final AdSize size;
+
+  @override
+  State<AdBanner> createState() => _AdBannerState();
+}
+
+class _AdBannerState extends State<AdBanner> {
+  BannerAd? _ad;
+  bool _loaded = false;
+
+  String get _unitId {
+    // ★ デバッグ時は常にテスト広告を使う（誤クリック対策）
+    if (kDebugMode) return BannerAd.testAdUnitId;
+
+    // ★ リリースビルド時の本番ID切替
+    if (Platform.isIOS) {
+      // あなたの iOS バナー広告ユニットID
+      return 'ca-app-pub-3585644693335870/3848669414';
+    } else {
+      // Android は本番ユニットIDが用意できるまでテストを継続
+      return BannerAd.testAdUnitId;
+      // 本番IDができたら↓に差し替え
+      // return 'ca-app-pub-xxxxxxxxxxxxxxxx/aaaaaaaaaa';
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _ad = BannerAd(
+      size: widget.size,
+      adUnitId: _unitId,
+      listener: BannerAdListener(
+        onAdLoaded: (_) => setState(() => _loaded = true),
+        onAdFailedToLoad: (ad, err) {
+          debugPrint('Banner failed to load: $err');
+          ad.dispose();
+        },
+      ),
+      request: const AdRequest(),
+    )..load();
+  }
+
+  @override
+  void dispose() {
+    _ad?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded || _ad == null) return const SizedBox.shrink();
+    return SizedBox(
+      width: _ad!.size.width.toDouble(),
+      height: _ad!.size.height.toDouble(),
+      child: AdWidget(ad: _ad!),
     );
   }
 }

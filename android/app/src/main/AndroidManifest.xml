@@ -1,19 +1,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- ★ 追加：必要な権限 -->
-    <!-- Android 13+ で通知を出すため -->
+    <!-- 権限（必要/推奨） -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- フォアグラウンドサービスで常駐監視するため -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <!-- Android 14 以降の前景サービス種別対策（dataSync を想定・保険）-->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- 端末再起動後に自動再開したい場合（任意） -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:label="Battery Notifier"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
+        <!-- ★ AdMob App ID は application 直下の meta-data に書く -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
 
         <activity
             android:name=".MainActivity"
@@ -30,34 +33,33 @@
                 android:resource="@style/NormalTheme" />
 
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Flutter ツール用メタデータ（そのままでOK） -->
+        <!-- Flutter 用メタデータ -->
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
 
-        <!-- ★ 追加（任意）：端末再起動後にバックグラウンドサービスを再開する -->
-        <!-- flutter_background_service の標準レシーバ -->
+        <!-- （任意）再起動後のサービス再開 -->
         <receiver
             android:name="id.flutter.flutter_background_service.receiver.BackgroundServiceBroadcastReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="android.intent.action.REBOOT"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.REBOOT" />
             </intent-filter>
         </receiver>
 
     </application>
 
-    <!-- 既存の queries はこのままでOK -->
+    <!-- 既存の queries は manifest 直下でOK -->
     <queries>
         <intent>
-            <action android:name="android.intent.action.PROCESS_TEXT"/>
-            <data android:mimeType="text/plain"/>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
         </intent>
     </queries>
 </manifest>

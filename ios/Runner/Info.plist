@@ -30,6 +30,10 @@
   <string>LaunchScreen</string>
 
   <!-- ※ UIMainStoryboardFile は削除 -->
+  <key>GADApplicationIdentifier</key>
+  <string>ca-app-pub-3585644693335870~1637439048</string>
+
+
 
   <key>UISupportedInterfaceOrientations</key>
   <array>
