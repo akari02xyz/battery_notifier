@@ -1,0 +1,33 @@
+name: battery_notifier
+description: Battery threshold notifier (5% low / 95% full)
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # バッテリー状態の取得
+  battery_plus: ^6.2.3
+
+  # ローカル通知（Android/iOS）
+  flutter_local_notifications: ^19.4.1
+
+  # Androidの常駐監視（フォアグラウンドサービス）
+  flutter_background_service: ^5.1.0
+
+  # ユーザーの設定保存（音あり/なし）
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
